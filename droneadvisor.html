@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DroneAdvisor — Encuentra tu dron ideal</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+</head>
+<body class="bg-gray-100">
+  <div id="root"></div>
+
+  <script type="text/babel">
+
+const PRODUCTS = [
+  { id: "dji-mini-3-pro", brand: "DJI", model: "Mini 3 Pro", price: 759, img: "https://dji-official-fe.djicdn.com/dps/8b027327b7df4c1f8d4782555026a756.jpg", url: "https://www.dji.com/mini-3-pro", features: { camera: "4K HDR", flightTime: 34, weight: 249, portability: 10, beginnerFriendly: 9, noiseLevel: 3 } },
+  { id: "dji-air-3", brand: "DJI", model: "Air 3", price: 1199, img: "https://dji-official-fe.djicdn.com/dps/68b621a79d4d4e39b469cfe5d4416f89.jpg", url: "https://www.dji.com/air-3", features: { camera: "4K/60fps", flightTime: 46, weight: 720, portability: 7, beginnerFriendly: 8, noiseLevel: 4 } },
+  { id: "dji-mavic-3", brand: "DJI", model: "Mavic 3", price: 2099, img: "https://dji-official-fe.djicdn.com/dps/8e9a65cf7d4745d1b4d8f7e440d6f2b4.jpg", url: "https://www.dji.com/mavic-3", features: { camera: "5.1K Hasselblad", flightTime: 46, weight: 895, portability: 6, beginnerFriendly: 7, noiseLevel: 5 } },
+  { id: "fimi-x8-mini", brand: "FIMI", model: "X8 Mini", price: 499, img: "https://fimi.com/upload/product/20210416/60792aab9cf0f.jpg", url: "https://www.fimi.com/x8-mini", features: { camera: "4K", flightTime: 30, weight: 245, portability: 9, beginnerFriendly: 8, noiseLevel: 3 } },
+  { id: "fimi-palm", brand: "FIMI", model: "Palm", price: 359, img: "https://fimi.com/upload/product/20201117/5fb3ff6da7b2a.jpg", url: "https://www.fimi.com/palm", features: { camera: "4K", flightTime: 15, weight: 245, portability: 10, beginnerFriendly: 9, noiseLevel: 2 } },
+  { id: "potensic-d58", brand: "Potensic", model: "D58", price: 269, img: "https://www.potensic.com/uploads/20210310/d58.jpg", url: "https://www.potensic.com/d58", features: { camera: "2.7K", flightTime: 20, weight: 540, portability: 6, beginnerFriendly: 8, noiseLevel: 4 } },
+  { id: "potensic-t25", brand: "Potensic", model: "T25", price: 149, img: "https://www.potensic.com/uploads/20210110/t25.jpg", url: "https://www.potensic.com/t25", features: { camera: "1080p", flightTime: 18, weight: 420, portability: 5, beginnerFriendly: 7, noiseLevel: 4 } },
+  { id: "autel-elyx-mini", brand: "Autel", model: "Elyx Mini", price: 449, img: "https://auteldrones.com/cdn/shop/files/EVO_Nano_Plus-Red_1024x1024.jpg", url: "https://www.autel.com/elyx-mini", features: { camera: "4K", flightTime: 31, weight: 259, portability: 9, beginnerFriendly: 8, noiseLevel: 3 } },
+  { id: "holystone-hsx350", brand: "Holy Stone", model: "HS X350", price: 199, img: "https://www.holystone.com/uploads/hsx350.jpg", url: "https://www.holystone.com/hsx350", features: { camera: "1080p", flightTime: 20, weight: 385, portability: 6, beginnerFriendly: 9, noiseLevel: 3 } },
+];
+
+const QUESTIONS = [
+  { id: "budget", q: "¿Cuál es tu presupuesto aproximado (EUR)?", type: "number", key: "budget" },
+  { id: "usage", q: "¿Para qué quieres el dron?", type: "select", key: "usage", options: ["Fotografía/Vídeo", "Hobby/Aprendizaje", "Carreras", "Inspecciones", "Vlog/Streaming"] },
+  { id: "experience", q: "¿Cuál es tu nivel de experiencia?", type: "select", key: "experience", options: ["Principiante", "Intermedio", "Avanzado"] },
+  { id: "portability", q: "¿Qué tan importante es la portabilidad?", type: "scale", key: "portability", min: 1, max: 10 },
+  { id: "cameraImportance", q: "¿Qué tan importante es la calidad de cámara?", type: "scale", key: "cameraImportance", min: 1, max: 10 },
+  { id: "desiredFlightTime", q: "¿Necesitas mucha autonomía (minutos)?", type: "number", key: "desiredFlightTime" },
+  { id: "indoorOutdoor", q: "¿Lo usarás más en interiores o exteriores?", type: "select", key: "indoorOutdoor", options: ["Interior", "Exterior", "Ambos"] },
+  { id: "photoOrVideo", q: "¿Prefieres tomar fotos o vídeos?", type: "select", key: "photoOrVideo", options: ["Fotos", "Vídeos", "Ambos"] },
+  { id: "noiseConcern", q: "¿Te importa el ruido del dron? (1 = poco, 10 = mucho)", type: "scale", key: "noiseConcern", min: 1, max: 10 },
+];
+
+function scoreProduct(product, answers) {
+  let score = 0;
+  if (answers.budget) {
+    const diff = product.price - answers.budget;
+    if (diff <= 0) score += 30;
+    else score += Math.max(0, 30 - (diff / answers.budget) * 60);
+  }
+  if (answers.usage === "Fotografía/Vídeo") score += (answers.cameraImportance || 5) * 2;
+  if (answers.usage === "Hobby/Aprendizaje") score += product.features.beginnerFriendly * 2;
+  if (answers.usage === "Carreras") score += product.features.weight < 800 ? 20 : 5;
+  if (answers.usage === "Inspecciones") score += product.features.flightTime >= (answers.desiredFlightTime || 20) ? 20 : 5;
+  if (answers.usage === "Vlog/Streaming") score += product.features.camera.includes("4K") ? 18 : 5;
+  if (answers.portability) score += (10 - Math.abs(product.features.portability - answers.portability)) * 1.2;
+  if (answers.desiredFlightTime) {
+    const delta = product.features.flightTime - answers.desiredFlightTime;
+    score += Math.max(0, 10 + delta / 3);
+  }
+  if (answers.indoorOutdoor === "Interior") score += (10 - (product.features.noiseLevel || 5)) * 2;
+  if (answers.photoOrVideo === "Vídeos" && product.features.camera.includes("4K")) score += 10;
+  if (answers.photoOrVideo === "Fotos" && product.features.camera.includes("4K")) score += 8;
+  if (answers.noiseConcern && product.features.noiseLevel) {
+    const diff = Math.abs(answers.noiseConcern - product.features.noiseLevel);
+    score += (10 - diff) * 1.5;
+  }
+  return score;
+}
+
+function DroneAdvisor() {
+  const [answers, setAnswers] = React.useState({});
+  const [currentQ, setCurrentQ] = React.useState(0);
+  const [resultsVisible, setResultsVisible] = React.useState(false);
+
+  const handleChange = (key, value) => {
+    setAnswers(prev => ({ ...prev, [key]: value }));
+  };
+
+  const scored = React.useMemo(() => {
+    return PRODUCTS.map(p => ({ ...p, score: scoreProduct(p, answers) }))
+                   .sort((a, b) => b.score - a.score);
+  }, [answers]);
+
+  const topResults = scored.slice(0, 6);
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 bg-white rounded-2xl shadow-lg">
+      <h1 className="text-2xl font-bold mb-4">DroneAdvisor — Encuentra tu dron ideal</h1>
+      {!resultsVisible ? (
+        <div>
+          <p className="font-medium">Pregunta {currentQ + 1} de {QUESTIONS.length}</p>
+          <h2 className="mt-2 text-lg font-semibold">{QUESTIONS[currentQ].q}</h2>
+          <div className="mt-4">
+            {QUESTIONS[currentQ].type === 'number' && (
+              <input type="number" value={answers[QUESTIONS[currentQ].key] ?? ''} onChange={e => handleChange(QUESTIONS[currentQ].key, Number(e.target.value))} className="w-full border rounded p-2" />
+            )}
+            {QUESTIONS[currentQ].type === 'select' && (
+              <select value={answers[QUESTIONS[currentQ].key] ?? ''} onChange={e => handleChange(QUESTIONS[currentQ].key, e.target.value)} className="w-full border rounded p-2">
+                <option value="">-- Elige --</option>
+                {QUESTIONS[currentQ].options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+              </select>
+            )}
+            {QUESTIONS[currentQ].type === 'scale' && (
+              <input type="range" min={QUESTIONS[currentQ].min} max={QUESTIONS[currentQ].max} value={answers[QUESTIONS[currentQ].key] ?? Math.floor((QUESTIONS[currentQ].min + QUESTIONS[currentQ].max)/2)} onChange={e => handleChange(QUESTIONS[currentQ].key, Number(e.target.value))} />
+            )}
+          </div>
+          <div className="flex justify-between mt-4">
+            <button disabled={currentQ === 0} onClick={() => setCurrentQ(q => Math.max(q - 1, 0))} className="px-4 py-2 rounded bg-gray-200">Atrás</button>
+            {currentQ === QUESTIONS.length - 1 ? (
+              <button onClick={() => setResultsVisible(true)} className="px-4 py-2 rounded bg-blue-600 text-white">Ver recomendaciones</button>
+            ) : (
+              <button onClick={() => setCurrentQ(q => q + 1)} className="px-4 py-2 rounded bg-blue-600 text-white">Siguiente</button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div>
+          <h2 className="text-xl font-semibold mb-4">Top recomendaciones</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {topResults.map(p => (
+              <div key={p.id} className="p-4 border rounded-lg flex gap-4">
+                <img src={p.img} alt={p.model} className="w-36 h-24 object-cover rounded" />
+                <div>
+                  <h3 className="font-semibold">{p.brand} — {p.model}</h3>
+                  <p className="text-sm text-gray-600">{p.features.camera} • Vuelo: {p.features.flightTime} min • Peso: {p.features.weight} g</p>
+                  <p className="mt-2 font-bold">€ {p.price}</p>
+                  <a href={p.url} target="_blank" rel="noreferrer" className="px-3 py-1 bg-green-600 text-white rounded mt-2 inline-block">Comprar</a>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => { setResultsVisible(false); setCurrentQ(0); }} className="mt-4 px-4 py-2 border rounded">Volver a preguntas</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<DroneAdvisor />);
+
+  </script>
+</body>
+</html>
